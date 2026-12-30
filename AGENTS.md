@@ -95,3 +95,11 @@ tests/
 - Never merge a pull request, and never push or commit directly to `main`. Every change goes through a branch and a pull request.
 - The user reviews and merges every pull request.
 - Before pushing commits to a pull request branch, run the `/review` skill locally on the change. Fix the serious findings it confirms, and list any findings left open in the pull request description.
+
+### Pull request descriptions
+- Every pull request description has these four sections, in this order:
+  - `## WHAT`: what the change does, in a short summary or bullet list.
+  - `## WHY`: the reason for the change: the problem it solves or the issue it closes (`Closes #N`).
+  - `## NOTES`: anything a reviewer should know: trade-offs, follow-ups, open `/review` findings, setup steps. Write "None" if there is nothing.
+  - `## EVIDENCE`: proof the change works: test and lint output, screenshots or steps to reproduce.
+- Keep every section, even when it is short.
