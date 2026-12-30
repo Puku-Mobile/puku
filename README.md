@@ -49,12 +49,9 @@ Fill in `.env.local` with your local values (see below), then open [http://local
 | `npm start` | Run the production build |
 | `npm run lint` | Lint the code |
 
-## Automated code review
+## Code review
 
-Every non-draft pull request is reviewed by Claude through the Claude Code GitHub Action (`.github/workflows/claude-review.yml`). It checks for bugs, failure handling, security and the rules in `AGENTS.md`, then comments on the PR. It never changes code.
-
-- Auth: the `CLAUDE_CODE_OAUTH_TOKEN` repository secret, created with `claude setup-token`
-- Cost: each review uses Claude subscription usage. Each push to an open PR starts a new review and cancels any review still running for that PR, so pushing many small commits in a row uses more. Keep a PR as a draft while it's in progress to skip reviews.
+Changes are reviewed locally with the `/review` skill (`.claude/skills/review/`) before they're pushed to a pull request. It checks for bugs, failure handling, security and the rules in `AGENTS.md`, and fixes real bugs test-first. Pass `--no-fix` to get a report only.
 
 ## Project conventions
 

@@ -90,3 +90,4 @@ tests/
 ### Pull requests and merging
 - Never merge a pull request, and never push or commit directly to `main`. Every change goes through a branch and a pull request.
 - The user reviews and merges every pull request.
+- Before pushing commits to a pull request branch, run the `/review` skill locally on the change. Fix the serious findings it confirms, and list any findings left open in the pull request description.
