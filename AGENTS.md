@@ -86,3 +86,7 @@ tests/
 ### Attribution
 - Never add Claude or Claude Code attribution or watermarks anywhere: no `Co-Authored-By: Claude` trailers, no "Generated with Claude Code" lines, no Claude session links, and no mention of Claude as an author in commits, pull requests, issues, code or docs.
 - Commit messages and PR descriptions describe the change only.
+
+### Pull requests and merging
+- Never merge a pull request, and never push or commit directly to `main`. Every change goes through a branch and a pull request.
+- The user reviews and merges every pull request.
