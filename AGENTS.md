@@ -20,6 +20,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ### Comments
 - Do not write comments in any code: TypeScript, TSX, SQL, config or tests. Code must explain itself through clear names and small functions.
+- Only these two tool-created files keep the comments their tool writes:
+  - `supabase/config.jsonc` (created by `supabase init`): edited by hand after that. Changing values, uncommenting settings and adding settings are allowed; adding new comments is not. It holds auth and access settings, so it is reviewed like any other file.
+  - `types/database.ts` (created by `supabase gen types`): never edited by hand. Regenerate it with `npm run db:types`.
+- Every other file, including tool-written migrations, follows the no-comments rule.
 
 ### Object-oriented design
 - Follow SOLID principles: single responsibility per class, depend on interfaces rather than concrete classes, keep classes small and focused.

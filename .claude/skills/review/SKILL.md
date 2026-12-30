@@ -21,7 +21,7 @@ Independent readers review the change, you settle which findings are real, then 
 
 Work out the target:
 
-- No argument: uncommitted changes plus untracked files against `HEAD`. If the branch has no commits yet, every untracked file except ignored and generated ones is the change.
+- No argument: uncommitted changes plus untracked files against `HEAD`. If the branch has no commits yet, every untracked file except ignored and generated ones (in this project, `types/database.ts`) is the change.
 - A branch name: `git diff <default-branch>...<branch>`. Fixing is allowed only if that branch is checked out.
 - A PR number: `gh pr diff <n>` and `gh pr view <n>` when `gh` is installed; otherwise the GitHub MCP pull request tools (diff, files and description). Fixing is allowed only if the PR's branch is checked out and the author is part of the project.
 
