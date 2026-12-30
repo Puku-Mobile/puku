@@ -1,0 +1,6 @@
+.branches
+.temp
+snippets
+.env.keys
+.env.local
+.env.*.local
