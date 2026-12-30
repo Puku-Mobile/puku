@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Puku
 
-## Getting Started
+A private, family-only pet care app for Puffy (dog) and Haku (cat). Track daily chores, see whether each pet is at home or outside, and share photos on a family photo wall.
 
-First, run the development server:
+## Tech stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS
+- Supabase: Postgres, Auth, Storage, Realtime, pg_cron
+- Zod for request validation
+- Vercel for hosting
+- Installable as a PWA
+
+## Getting started
+
+### Prerequisites
+
+- Node.js and npm
+- Docker Desktop (running), for the local Supabase stack
+- Supabase CLI: `brew install supabase/tap/supabase`
+
+### Run locally
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Fill in `.env.local` with your local values (see below), then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Where it comes from |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `supabase status` locally, or the Supabase dashboard |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_…`). Server only, never commit it |
+| `APP_TIMEZONE` | The family time zone, e.g. `America/Los_Angeles` |
 
-## Learn More
+`.env.local` is ignored by git. Only `.env.example`, with empty values, is committed.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | Lint the code |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project conventions
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Coding rules (naming, folder layout, error handling, logging, secrets) are in [`AGENTS.md`](AGENTS.md).
