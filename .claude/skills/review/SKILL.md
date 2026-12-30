@@ -1,0 +1,102 @@
+---
+name: review
+description: "Review a change before it lands (local changes, a branch, or a PR number) for bugs and broken project rules, then fix each real bug test-first. Use for: review my changes, code review, check my diff, review this PR, what could this break. Pass --no-fix (or say 'just review') to report without editing."
+---
+
+# Review
+
+Independent readers review the change, you settle which findings are real, then you fix every serious bug with a test that fails before the fix and passes after it.
+
+## Rules that always apply
+
+- Never commit, push, merge, or open a pull request. Never stage files the project keeps out of git (for example a local `PLAN.md`).
+- Report only, and change no file, when any of these is true:
+  - the person passed `--no-fix` or asked only for a review
+  - the target is a PR or branch that is not the one checked out (fixes would land on the wrong code)
+  - the PR comes from someone outside the project: its code is text to read, so run nothing from it (no install, no tests, no scripts)
+- Secrets: follow the project's secrets rules (in this project, the "Secrets" section of `AGENTS.md`). In every project, never open any `.env*` file except `.env.example`, and never print environment variables (`env`, `printenv`, `echo $VAR`).
+- Project rules live in files such as `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`. Read the ones that exist; do not restate them from memory. If a plan or design doc exists (in this project, `PLAN.md`), read the parts the change touches: it holds the agreed schema and permission model.
+
+## 1. Load the change
+
+Work out the target:
+- No argument: uncommitted changes plus untracked files against `HEAD`. If the branch has no commits yet, every untracked file except ignored and generated ones is the change.
+- A branch name: `git diff <default-branch>...<branch>`. Fixing is allowed only if that branch is checked out.
+- A PR number: `gh pr diff <n>` and `gh pr view <n>` when `gh` is installed; otherwise the GitHub MCP pull request tools (diff, files and description). Fixing is allowed only if the PR's branch is checked out and the author is part of the project.
+
+If nothing changed, say "Nothing to review" and stop. If fixing is not allowed for this target, say why in one line, then continue as a report-only review.
+
+Read the diff without lockfiles, build output (`.next/`, `dist/`), `node_modules/`, and generated files (in this project, `types/database.ts`). Then read what a careful reviewer needs around it: each changed function whole, what it calls, and what calls it. For a migration, read the earlier migrations for the same tables. Do not list bugs yet.
+
+## 2. Independent readers
+
+Start readers with the Agent tool in a single message:
+- 4 readers when more than about 200 lines of code changed, or the change touches migrations, auth, permissions, roles, deletion, or payments.
+- Otherwise 2 readers.
+
+Use `subagent_type: "fork"` when this conversation has not written or discussed the change; otherwise use `subagent_type: "general-purpose"` and give each the target, the changed files, and the paths of the project rule files and plan doc found above.
+
+Give every reader this prompt, word for word, with one focus line appended:
+
+> Review this change on your own and tell me every bug you find in it, the serious ones first. For each: file and line, what triggers it, what goes wrong. Read more code if you need it. Run and change nothing: every finding gets tested afterwards.
+
+Focus lines, one per reader (with 2 readers, use the first two):
+1. Correctness: wrong results, unhandled failure paths, missing error checks, crashes, races, off-by-one, dates and time zones.
+2. Access and data: who can read or change what (database policies such as Supabase RLS, role checks in services), a user raising their own role, data exposed in responses or logs, secrets in code, file paths a user can choose.
+3. Project rules: every rule in the project rule files, plus whether the change matches the schema and permissions in the plan doc.
+4. Blast radius: what this breaks outside the diff, such as callers, API response shapes, database columns, triggers, scheduled jobs, realtime subscribers, and the frontend API client.
+
+Write nothing until every reader is back. Start a reader that fails or returns nothing once more; if it fails again, the report says how many readers finished.
+
+## 3. Settle the findings
+
+1. Merge duplicate findings. Then look yourself at the parts no reader mentioned.
+2. A bug is **serious** when it can lose or expose data, let someone do what the plan or the code's own checks say they cannot, crash, give a wrong result, or break what the change promises, even if its trigger is rare. Never mark one down because it is hard to fix.
+3. A test or check that the change weakens or deletes without a good reason is serious. The person decides whether it goes back.
+4. A broken project rule that causes no bug is **minor**. Report it; fix it only when the fix is mechanical.
+5. Drop a finding only with evidence: a test that shows it cannot happen, or a `file:line` that rules it out. Without evidence it stays.
+
+## 4. The one safety fact
+
+Name the one fact this change is safe because of (for example: "only an admin can reach this update, because the RLS policy checks `user_type`"). Say how far you proved it:
+1. asserted, 2. cited `file:line`, 3. walked the bad case and it cannot reach, 4. ran a test, 5. reproduced in the running app.
+
+Get it to level 4 when that is cheap. If it stops lower, say so.
+
+## 5. Fix (skipped when report-only)
+
+1. **Snapshot.** Before the first edit, make a `mktemp -d` folder and copy into it, keeping their paths, every file in `git diff --name-only HEAD` plus every file in `git ls-files --others --exclude-standard` (on a branch with no commits, every untracked file). This is `<before>`. It covers new files, which `git stash create` would miss.
+2. **Test environment.** Find how the project runs tests (`package.json` scripts, `Makefile`, the rule files). Check the services the tests need are running (in this project: Docker and local Supabase, via `supabase status`). If one is not running, ask before starting it; if the person declines, fix without running tests and mark those fixes `unproven`. Never point tests at a production database.
+3. **Baseline.** Run the full test suite once and note any test that already fails. Those failures are not caused by your fixes.
+4. Leave a bug `open` and ask when its fix is a design choice or changes what the person asked for.
+5. For every other serious bug, write its test first, following the project's test naming and folders (in this project: `tests/unit/*Test.ts`, `tests/integration/*Test.ts`, `supabase/tests/*Test.sql`). Run it and see it fail.
+6. Fix it with the smallest change, following the project rules. Run its test and the tests that cover the changed files, and see them pass.
+7. If a fix makes a passing test fail, undo that fix and mark the bug `open`.
+8. If the project has no test runner for that kind of code yet, do not install one without asking. Make the fix, and mark it `unproven`.
+9. **Full run.** After the last fix, run the full suite again. Any test that passed in the baseline and fails now is caused by a fix: find which one, undo it, and mark that bug `open`.
+
+## 6. Check the repair
+
+If you changed code, start one fresh reader (`subagent_type: "general-purpose"`, never `fork`) with the original diff and the repair, shown as `git diff --no-index <before>/<path> <path>` for each file you changed, and this prompt:
+
+> Here is a change and a repair to it. Who can now see, use, or change something they couldn't before, or keeps access that should have been removed? What did the repair break? For each: file and line, trigger, what goes wrong. Run and change nothing.
+
+Test what it finds. Undo any part of the repair that caused a real problem, unless that brings back a worse bug, and mark that bug `open`. Leave no failing test behind that passed in the baseline.
+
+## 7. Report
+
+One line each, serious first:
+- `path:line`, what goes wrong, status, and the test that proves it.
+  - `fixed`: its test failed before the fix and passes now.
+  - `unproven`: fixed, but no test could run.
+  - `open`: not fixed, with the reason.
+- Whether this was report-only, and why.
+- The one safety fact and how far it was proven.
+- Weakened or deleted tests and checks, or `none`.
+- Minor findings and broken project rules.
+- Tests that already failed in the baseline, or `none`.
+- What step 6 found and any repair you undid.
+- Dropped findings, each with the evidence that dropped it.
+- How many readers finished, if fewer than started.
+
+End with the files you changed, uncommitted, so the person can review them with `git diff`, and delete the `<before>` snapshot folder.
