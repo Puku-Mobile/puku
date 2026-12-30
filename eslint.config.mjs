@@ -7,12 +7,14 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier,
+  // Override default ignores of eslint-config-next.
   globalIgnores([
+    "types/database.ts",
+    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "types/database.ts",
   ]),
 ]);
 
