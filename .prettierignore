@@ -1,0 +1,5 @@
+package-lock.json
+types/database.ts
+AGENTS.md
+supabase/.temp/
+supabase/config.jsonc

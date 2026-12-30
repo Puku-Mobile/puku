@@ -36,7 +36,6 @@ yarn-error.log*
 .env*.local
 !.env.example
 
-# claude code local settings
 .claude/settings.local.json
 
 # vercel
@@ -46,5 +45,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# MCP server config (local only)
 .mcp.json
+
+*.tmp

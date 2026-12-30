@@ -20,7 +20,8 @@ Independent readers review the change, you settle which findings are real, then 
 ## 1. Load the change
 
 Work out the target:
-- No argument: uncommitted changes plus untracked files against `HEAD`. If the branch has no commits yet, every untracked file except ignored and generated ones is the change.
+
+- No argument: uncommitted changes plus untracked files against `HEAD`. If the branch has no commits yet, every untracked file except ignored and generated ones (in this project, `types/database.ts`) is the change.
 - A branch name: `git diff <default-branch>...<branch>`. Fixing is allowed only if that branch is checked out.
 - A PR number: `gh pr diff <n>` and `gh pr view <n>` when `gh` is installed; otherwise the GitHub MCP pull request tools (diff, files and description). Fixing is allowed only if the PR's branch is checked out and the author is part of the project.
 
@@ -31,6 +32,7 @@ Read the diff without lockfiles, build output (`.next/`, `dist/`), `node_modules
 ## 2. Independent readers
 
 Start readers with the Agent tool in a single message:
+
 - 4 readers when more than about 200 lines of code changed, or the change touches migrations, auth, permissions, roles, deletion, or payments.
 - Otherwise 2 readers.
 
@@ -41,6 +43,7 @@ Give every reader this prompt, word for word, with one focus line appended:
 > Review this change on your own and tell me every bug you find in it, the serious ones first. For each: file and line, what triggers it, what goes wrong. Read more code if you need it. Run and change nothing: every finding gets tested afterwards.
 
 Focus lines, one per reader (with 2 readers, use the first two):
+
 1. Correctness: wrong results, unhandled failure paths, missing error checks, crashes, races, off-by-one, dates and time zones.
 2. Access and data: who can read or change what (database policies such as Supabase RLS, role checks in services), a user raising their own role, data exposed in responses or logs, secrets in code, file paths a user can choose.
 3. Project rules: every rule in the project rule files, plus whether the change matches the schema and permissions in the plan doc.
@@ -59,6 +62,7 @@ Write nothing until every reader is back. Start a reader that fails or returns n
 ## 4. The one safety fact
 
 Name the one fact this change is safe because of (for example: "only an admin can reach this update, because the RLS policy checks `user_type`"). Say how far you proved it:
+
 1. asserted, 2. cited `file:line`, 3. walked the bad case and it cannot reach, 4. ran a test, 5. reproduced in the running app.
 
 Get it to level 4 when that is cheap. If it stops lower, say so.
@@ -86,6 +90,7 @@ Test what it finds. Undo any part of the repair that caused a real problem, unle
 ## 7. Report
 
 One line each, serious first:
+
 - `path:line`, what goes wrong, status, and the test that proves it.
   - `fixed`: its test failed before the fix and passes now.
   - `unproven`: fixed, but no test could run.
