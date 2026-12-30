@@ -82,3 +82,7 @@ tests/
 - Never open, read, print, search, copy or edit `.env`, `.env.local` or any other `.env*` file except `.env.example`. This includes indirect access through shell commands (`cat`, `grep`, `source`, `printenv`, `env`, and so on).
 - When a value is needed, ask the user to set it. Add new variable names to `.env.example` with empty values.
 - Never write secret values into code, tests, logs, commits, issues or chat.
+
+### Attribution
+- Never add Claude or Claude Code attribution or watermarks anywhere: no `Co-Authored-By: Claude` trailers, no "Generated with Claude Code" lines, no Claude session links, and no mention of Claude as an author in commits, pull requests, issues, code or docs.
+- Commit messages and PR descriptions describe the change only.
