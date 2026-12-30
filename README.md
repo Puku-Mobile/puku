@@ -49,6 +49,10 @@ Fill in `.env.local` with your local values (see below), then open [http://local
 | `npm start` | Run the production build |
 | `npm run lint` | Lint the code |
 
+## Code review
+
+Changes are reviewed locally with the `/review` skill (`.claude/skills/review/`) before they're pushed to a pull request. It checks for bugs, failure handling, security and the rules in `AGENTS.md`, and fixes real bugs test-first. Pass `--no-fix` to get a report only.
+
 ## Project conventions
 
 Coding rules (naming, folder layout, error handling, logging, secrets) are in [`AGENTS.md`](AGENTS.md).
