@@ -67,7 +67,11 @@ select col_default_is('public', 'chore_schedules', 'is_active', 'true', 'new sch
 select fk_ok('public', 'chore_schedules', 'pet_id', 'public', 'pets', 'id', 'chore_schedules.pet_id references pets');
 
 select fk_ok('public', 'chores', 'pet_id', 'public', 'pets', 'id', 'chores.pet_id references pets');
-select fk_ok('public', 'chores', 'schedule_id', 'public', 'chore_schedules', 'id', 'chores.schedule_id references chore_schedules');
+select fk_ok(
+  'public', 'chores', array['schedule_id', 'pet_id', 'chore_type'],
+  'public', 'chore_schedules', array['id', 'pet_id', 'chore_type'],
+  'a chore''s schedule, pet and chore type reference one schedule'
+);
 select fk_ok('public', 'chores', 'completed_by', 'public', 'profiles', 'id', 'chores.completed_by references profiles');
 select col_is_null('public', 'chores', 'completed_at', 'chores.completed_at is optional');
 select col_not_null('public', 'chores', 'due_at', 'chores.due_at is required');

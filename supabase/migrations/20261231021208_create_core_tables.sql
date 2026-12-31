@@ -24,8 +24,8 @@ create table public.profiles (
   avatar_path text,
   user_type public.user_type not null default 'user',
   created_at timestamptz not null default now(),
-  constraint profiles_first_name_not_blank check (btrim(first_name) <> ''),
-  constraint profiles_last_name_not_blank check (btrim(last_name) <> '')
+  constraint profiles_first_name_not_blank check (first_name ~ '\S'),
+  constraint profiles_last_name_not_blank check (last_name ~ '\S')
 );
 
 create table public.pets (
@@ -36,7 +36,7 @@ create table public.pets (
   status_updated_at timestamptz,
   status_updated_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
-  constraint pets_name_not_blank check (btrim(name) <> '')
+  constraint pets_name_not_blank check (name ~ '\S')
 );
 
 create table public.chore_schedules (
@@ -52,9 +52,12 @@ create table public.chore_schedules (
   is_active boolean not null default true,
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
-  constraint chore_schedules_times_of_day_not_empty check (
+  constraint chore_schedules_id_pet_id_chore_type_key unique (id, pet_id, chore_type),
+  constraint chore_schedules_times_of_day_valid check (
     cardinality(times_of_day) > 0
+    and array_ndims(times_of_day) = 1
     and array_position(times_of_day, null) is null
+    and '24:00'::time <> all (times_of_day)
   ),
   constraint chore_schedules_daily_shape check (
     frequency <> 'daily'
@@ -65,6 +68,7 @@ create table public.chore_schedules (
     or (
       days_of_week is not null
       and cardinality(days_of_week) > 0
+      and array_ndims(days_of_week) = 1
       and array_position(days_of_week, null) is null
       and days_of_week <@ array[0, 1, 2, 3, 4, 5, 6]::smallint[]
       and day_of_month is null
@@ -83,7 +87,7 @@ create table public.chore_schedules (
 create table public.chores (
   id uuid primary key default gen_random_uuid(),
   pet_id uuid not null references public.pets (id) on delete cascade,
-  schedule_id uuid references public.chore_schedules (id) on delete set null,
+  schedule_id uuid,
   chore_type public.chore_type not null,
   created_by uuid references public.profiles (id) on delete set null,
   assigned_to uuid references public.profiles (id) on delete set null,
@@ -92,6 +96,10 @@ create table public.chores (
   completed_by uuid references public.profiles (id) on delete set null,
   notes text,
   created_at timestamptz not null default now(),
+  constraint chores_schedule_fkey foreign key (schedule_id, pet_id, chore_type)
+    references public.chore_schedules (id, pet_id, chore_type)
+    on update cascade
+    on delete set null (schedule_id),
   constraint chores_schedule_id_due_at_key unique (schedule_id, due_at),
   constraint chores_completed_by_requires_completed_at check (
     completed_by is null or completed_at is not null
@@ -102,7 +110,7 @@ create table public.posts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
   pet_id uuid not null references public.pets (id) on delete cascade,
-  photo_path text not null,
+  photo_path text not null unique,
   caption text,
   created_at timestamptz not null default now(),
   constraint posts_caption_max_length check (char_length(caption) <= 500)
@@ -123,3 +131,20 @@ alter table public.chore_schedules enable row level security;
 alter table public.chores enable row level security;
 
 alter table public.posts enable row level security;
+
+revoke all on public.profiles, public.pets, public.chore_schedules, public.chores, public.posts from anon;
+
+revoke truncate, trigger, references, maintain
+  on public.profiles, public.pets, public.chore_schedules, public.chores, public.posts
+  from authenticated;
+
+alter default privileges for role postgres in schema public revoke all on tables from anon;
+
+alter default privileges for role postgres in schema public
+  revoke truncate, trigger, references, maintain on tables from authenticated;
+
+alter default privileges for role postgres in schema public revoke all on sequences from anon;
+
+alter default privileges for role postgres revoke execute on functions from public;
+
+alter default privileges for role postgres in schema public revoke execute on functions from anon;

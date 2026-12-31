@@ -92,11 +92,11 @@ isOneToOne: false
       referencedRelation: "pets"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "chores_schedule_id_fkey"
-      columns: ["schedule_id"]
+      foreignKeyName: "chores_schedule_fkey"
+      columns: ["schedule_id","pet_id","chore_type"]
 isOneToOne: false
       referencedRelation: "chore_schedules"
-      referencedColumns: ["id"]
+      referencedColumns: ["id","pet_id","chore_type"]
     }
                   ]
                 },"pets": {

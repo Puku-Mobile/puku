@@ -4,9 +4,9 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(12);
 
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'owner@example.test'),
-  ('00000000-0000-0000-0000-000000000002', 'helper@example.test');
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000001', 'owner@example.test', '{"first_name": "Owner", "last_name": "Tester"}'),
+  ('00000000-0000-0000-0000-000000000002', 'helper@example.test', '{"first_name": "Helper", "last_name": "Tester"}');
 
 insert into public.profiles (id, first_name, last_name) values
   ('00000000-0000-0000-0000-000000000001', 'Owner', 'Tester'),

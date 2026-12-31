@@ -2,10 +2,10 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(33);
 
-insert into auth.users (id, email)
-values ('00000000-0000-0000-0000-000000000001', 'owner@example.test');
+insert into auth.users (id, email, raw_user_meta_data)
+values ('00000000-0000-0000-0000-000000000001', 'owner@example.test', '{"first_name": "Owner", "last_name": "Tester"}');
 
 insert into public.profiles (id, first_name, last_name)
 values ('00000000-0000-0000-0000-000000000001', 'Owner', 'Tester')
@@ -23,6 +23,16 @@ select throws_like(
   $$ update public.profiles set first_name = '  ' where id = '00000000-0000-0000-0000-000000000001' $$,
   '%profiles_first_name_not_blank%',
   'first name cannot be blank'
+);
+select throws_like(
+  $$ update public.profiles set first_name = E'\t\n' where id = '00000000-0000-0000-0000-000000000001' $$,
+  '%profiles_first_name_not_blank%',
+  'first name cannot be only tabs and newlines'
+);
+select throws_like(
+  $$ insert into public.pets (name, pet_type) values (E'\t', 'cat') $$,
+  '%pets_name_not_blank%',
+  'pet name cannot be only a tab'
 );
 select throws_like(
   $$ insert into public.pets (name, pet_type) values ('', 'cat') $$,
@@ -55,14 +65,32 @@ select lives_ok(
 select throws_like(
   $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day)
      values ('00000000-0000-0000-0000-0000000000a1', 'feed', 'daily', array[]::time[]) $$,
-  '%chore_schedules_times_of_day_not_empty%',
+  '%chore_schedules_times_of_day_valid%',
   'a schedule needs at least one time'
 );
 select throws_like(
   $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day)
      values ('00000000-0000-0000-0000-0000000000a1', 'feed', 'daily', array['08:00', null]::time[]) $$,
-  '%chore_schedules_times_of_day_not_empty%',
+  '%chore_schedules_times_of_day_valid%',
   'a schedule time cannot be null'
+);
+select throws_like(
+  $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day)
+     values ('00000000-0000-0000-0000-0000000000a1', 'feed', 'daily', array['24:00']::time[]) $$,
+  '%chore_schedules_times_of_day_valid%',
+  'a schedule time cannot be 24:00, which would land on the next day'
+);
+select throws_like(
+  $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day)
+     values ('00000000-0000-0000-0000-0000000000a1', 'feed', 'daily', '{{08:00}}'::time[]) $$,
+  '%chore_schedules_times_of_day_valid%',
+  'schedule times must be a flat list'
+);
+select throws_like(
+  $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day, days_of_week)
+     values ('00000000-0000-0000-0000-0000000000a1', 'walk', 'weekly', array['08:00']::time[], '{{1}}'::smallint[]) $$,
+  '%chore_schedules_weekly_shape%',
+  'weekly days must be a flat list'
 );
 select throws_like(
   $$ insert into public.chore_schedules (pet_id, chore_type, frequency, times_of_day, days_of_week)
@@ -131,6 +159,32 @@ select throws_like(
   '%chores_schedule_id_due_at_key%',
   'a schedule cannot create two chores for the same time'
 );
+insert into public.pets (id, name, pet_type)
+values ('00000000-0000-0000-0000-0000000000a2', 'Haku', 'cat');
+
+select throws_like(
+  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at)
+     values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-02 07:00-08') $$,
+  '%chores_schedule_fkey%',
+  'a scheduled chore must belong to the schedule''s pet'
+);
+select throws_like(
+  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at)
+     values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'feed', '2027-01-02 07:00-08') $$,
+  '%chores_schedule_fkey%',
+  'a scheduled chore must have the schedule''s chore type'
+);
+
+update public.chore_schedules
+set pet_id = '00000000-0000-0000-0000-0000000000a2', chore_type = 'brush'
+where id = '00000000-0000-0000-0000-0000000000b1';
+
+select is(
+  (select row(pet_id, chore_type)::text from public.chores where schedule_id = '00000000-0000-0000-0000-0000000000b1'),
+  row('00000000-0000-0000-0000-0000000000a2'::uuid, 'brush'::public.chore_type)::text,
+  'changing a schedule''s pet or chore type updates its chores'
+);
+
 select lives_ok(
   $$ insert into public.chores (pet_id, chore_type, due_at) values
        ('00000000-0000-0000-0000-0000000000a1', 'walk', '2027-01-01 07:00-08'),
@@ -159,6 +213,13 @@ select throws_like(
      values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'p/2.jpg', repeat('a', 501)) $$,
   '%posts_caption_max_length%',
   'a caption longer than 500 characters is rejected'
+);
+
+select throws_like(
+  $$ insert into public.posts (user_id, pet_id, photo_path)
+     values ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', 'p/1.jpg') $$,
+  '%posts_photo_path_key%',
+  'two posts cannot share one photo'
 );
 
 select * from finish();
