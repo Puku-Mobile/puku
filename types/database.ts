@@ -165,7 +165,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "name_from_sign_up_metadata":
+{ Args: { "field": string,"metadata": Json }; Returns: string
+                           }
           }
           Enums: {
             "chore_frequency": "daily"|"weekly"|"monthly","chore_type": "feed"|"walk"|"bathe"|"medicine"|"wash_food_bowls"|"clean_litter_box"|"brush"|"greenie","pet_status": "at_home"|"outside","pet_type": "dog"|"cat","user_type": "admin"|"user"
