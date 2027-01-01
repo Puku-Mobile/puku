@@ -33,7 +33,7 @@ Read the diff without lockfiles, build output (`.next/`, `dist/`), `node_modules
 
 Start readers with the Agent tool in a single message:
 
-- 4 readers when more than about 200 lines of code changed, or the change touches migrations, auth, permissions, roles, deletion, or payments.
+- 4 readers when more than about 200 lines of code changed, or the change touches migrations, API endpoints, auth, permissions, roles, deletion, or payments.
 - Otherwise 2 readers.
 
 Use `subagent_type: "fork"` when this conversation has not written or discussed the change; otherwise use `subagent_type: "general-purpose"` and give each the target, the changed files, and the paths of the project rule files and plan doc found above.
@@ -44,7 +44,7 @@ Give every reader this prompt, word for word, with one focus line appended:
 
 Focus lines, one per reader (with 2 readers, use the first two):
 
-1. Correctness: wrong results, unhandled failure paths, missing error checks, crashes, races, off-by-one, dates and time zones.
+1. Correctness: wrong results, unhandled failure paths, missing error checks, crashes, races, off-by-one, dates and time zones, and, for each new or changed test, whether it would still pass if the code it covers were broken.
 2. Access and data: who can read or change what (database policies such as Supabase RLS, role checks in services), a user raising their own role, data exposed in responses or logs, secrets in code, file paths a user can choose.
 3. Project rules: every rule in the project rule files, plus whether the change matches the schema and permissions in the plan doc.
 4. Blast radius: what this breaks outside the diff, such as callers, API response shapes, database columns, triggers, scheduled jobs, realtime subscribers, and the frontend API client.
@@ -55,7 +55,7 @@ Write nothing until every reader is back. Start a reader that fails or returns n
 
 1. Merge duplicate findings. Then look yourself at the parts no reader mentioned.
 2. A bug is **serious** when it can lose or expose data, let someone do what the plan or the code's own checks say they cannot, crash, give a wrong result, or break what the change promises, even if its trigger is rare. Never mark one down because it is hard to fix.
-3. A test or check that the change weakens or deletes without a good reason is serious. The person decides whether it goes back.
+3. A test or check that the change weakens or deletes without a good reason is serious. The person decides whether it goes back. A new test that would still pass with the code broken is serious when it is the only evidence for a serious behaviour, and minor otherwise. Fix it by strengthening the test; if the stronger test then fails, that is a new code bug, fixed through step 5 like any other, never by undoing the stronger test.
 4. A broken project rule that causes no bug is **minor**. Report it; fix it only when the fix is mechanical.
 5. Drop a finding only with evidence: a test that shows it cannot happen, or a `file:line` that rules it out. Without evidence it stays.
 
@@ -67,10 +67,12 @@ Name the one fact this change is safe because of (for example: "only an admin ca
 
 Get it to level 4 when that is cheap. If it stops lower, say so.
 
+Level 5 counts only when a step 6b call actually reproduced the safety fact's bad case; otherwise report the highest level reached.
+
 ## 5. Fix (skipped when report-only)
 
 1. **Snapshot.** Before the first edit, make a `mktemp -d` folder and copy into it, keeping their paths, every file in `git diff --name-only HEAD` plus every file in `git ls-files --others --exclude-standard` (on a branch with no commits, every untracked file). This is `<before>`. It covers new files, which `git stash create` would miss.
-2. **Test environment.** Find how the project runs tests (`package.json` scripts, `Makefile`, the rule files). Check the services the tests need are running (in this project: Docker and local Supabase, via `supabase status`). If one is not running, ask before starting it; if the person declines, fix without running tests and mark those fixes `unproven`. Never point tests at a production database.
+2. **Test environment.** Find how the project runs tests (`package.json` scripts, `Makefile`, the rule files). Check the services the tests need are running without printing their keys (in this project: Docker and local Supabase, via `supabase status > /dev/null`). If one is not running, ask before starting it; if the person declines, fix without running tests and mark those fixes `unproven`. Never point tests at a production database.
 3. **Baseline.** Run the full test suite once and note any test that already fails. Those failures are not caused by your fixes.
 4. Leave a bug `open` and ask when its fix is a design choice or changes what the person asked for.
 5. For every other serious bug, write its test first, following the project's test naming and folders (in this project: `tests/unit/*Test.ts`, `tests/integration/*Test.ts`, `supabase/tests/*Test.sql`). Run it and see it fail.
@@ -87,6 +89,21 @@ If you changed code, start one fresh reader (`subagent_type: "general-purpose"`,
 
 Test what it finds. Undo any part of the repair that caused a real problem, unless that brings back a worse bug, and mark that bug `open`. Leave no failing test behind that passed in the baseline.
 
+## 6b. Real-path check
+
+Required when the change touches a database migration, an API endpoint, auth, permissions, roles, deletion or payments. Run it after step 6, so it checks the code as it will be merged. A bug it finds goes through step 5's test-first fix; then repeat the calls that found it.
+
+Skip it, and say so in the report, when the PR comes from someone outside the project, or the checked-out tree does not hold exactly the target's code (a different branch, a branch behind the PR's latest commit, or unrelated uncommitted changes): outside code is never run, and the running app would not hold the change. In a report-only review, ask before running it, because it creates users and writes to the local database.
+
+1. **Local only.** Use only services on `127.0.0.1` or `localhost` (in this project: local Supabase and `npm run dev`). Never a hosted, preview or production project, and never a connector that reaches one. A local app server can still be configured to talk to a hosted database: before calling app routes, ask the person once per conversation to confirm the app's local settings point at the local database, since those files are never opened.
+2. **Apply the change.** The local database must have the change's migrations (in this project: `supabase migration up --local`, or `npm run db:reset`; never `supabase db push`, which targets the hosted project), and the dev server must serve the current code. Ask before starting a service or resetting a database, unless the person already allowed it in this conversation.
+3. **Keys and tokens stay out of the transcript.** Read local keys into shell variables without printing them (in this project: `eval "$(supabase status -o env)"`). Shell variables do not survive between commands, so do each role's sign-in and its calls in a single command. Print only status codes and row counts. Never open `.env*` files, and never quote a key, token or password in the report.
+4. **Test data.** Create test users with a unique marker (for example emails starting `review-<random>-`), and make an admin directly in the local database. Act only on rows the check created, including the "someone else's row" cases. Record every id created and delete only by those ids, even when the check fails partway.
+5. **Calls.** For each changed endpoint or rule, call it the way a real client does as an anonymous visitor, a regular user, a second regular user acting on the first user's data, and an admin. Include a regular user trying to raise their own role.
+6. **What to check.** For app routes, the HTTP status the project's rules promise (in this project: 400, 401, 403, 404, 409, 5xx). For direct database API calls, a row blocked by row-level security usually comes back as success with no rows (`200 []`, or `204` for an update or delete), so check whether the data changed, not only the status. A wrong status from an app route, or data changed that should not be, is a serious bug.
+7. **Leave things as found.** Stop any service the check started. If a tool rewrote a tracked file while running (in this project `next dev` can rewrite a block in `AGENTS.md`), restore it.
+8. If the app cannot be run, say so, and report the safety fact at the highest level actually reached.
+
 ## 7. Report
 
 One line each, serious first:
@@ -97,6 +114,7 @@ One line each, serious first:
   - `open`: not fixed, with the reason.
 - Whether this was report-only, and why.
 - The one safety fact and how far it was proven.
+- The real-path check (step 6b): each call and what came back, or why it was skipped.
 - Weakened or deleted tests and checks, or `none`.
 - Minor findings and broken project rules.
 - Tests that already failed in the baseline, or `none`.
