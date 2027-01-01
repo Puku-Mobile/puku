@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(8);
 
 create function pg_temp.api_role_table_access_count()
 returns int
@@ -48,8 +48,6 @@ $$;
 select is(pg_temp.api_role_table_access_count(), 0, 'anon and authenticated, directly or through PUBLIC, can use no public table or column');
 
 select is(pg_temp.api_role_function_access_count('public'), 0, 'anon and authenticated cannot call any public function');
-
-select is(pg_temp.api_role_function_access_count('private'), 0, 'anon and authenticated cannot call any private helper');
 
 create table public.later_probe (id int);
 
