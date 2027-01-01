@@ -165,8 +165,14 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "name_from_sign_up_metadata":
+            "is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"name_from_sign_up_metadata":
 { Args: { "field": string,"metadata": Json }; Returns: string
+                           },
+"set_user_role":
+{ Args: { "new_role": Database["public"]['Enums']["user_type"],"target": string }; Returns: undefined
                            }
           }
           Enums: {
