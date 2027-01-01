@@ -54,8 +54,8 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.grants_probe_function()', 'execute'),
-  'functions created later can still be called by signed-in users'
+  not has_function_privilege('authenticated', 'public.grants_probe_function()', 'execute'),
+  'functions created later cannot be called by signed-in users'
 );
 
 insert into public.pets (name, pet_type) values ('Puffy', 'dog');
@@ -73,10 +73,11 @@ reset role;
 
 set local role authenticated;
 
-select is(
-  (select count(*)::int from public.pets),
-  0,
-  'signed-in users see no rows until policies exist'
+select throws_ok(
+  $$ select count(*) from public.pets $$,
+  '42501',
+  null,
+  'signed-in users cannot query pets directly'
 );
 
 reset role;
