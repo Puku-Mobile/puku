@@ -32,6 +32,26 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Route handlers stay thin: parse input into a Dto, call a service, return the result. No business logic in route handlers.
 - One exported class, interface or Dto per file. The file name matches the exported name.
 
+### Bulk and async APIs
+- Every service and interface method that returns a Promise ends in `Async`. Example: `getChoresAsync`.
+- Reads, creates, updates and deletes by id are always bulk, even when usually called with one item:
+  - `getChoresAsync(ids: Set<string>)`
+  - `createChoresAsync(chores: CreateChoreDto[])`
+  - `updateChoresAsync(ids: Set<string>, changes: UpdateChoreDto)`: the same change for every id
+  - `deleteChoresAsync(ids: Set<string>)`
+- An action with its own permission gets its own bulk method and route, never a field in the general update: `completeChoresAsync(ids, isComplete)`, `setPetStatusesAsync(ids, status)`, `setSchedulesActiveAsync(ids, isActive)`, `setUserRolesAsync(ids, role)`. The general update Dto holds only fields that share the "edit" permission.
+- Create and update Dtos never contain fields the server sets: `id`, `created_by`, `user_id`, `completed_by`, `completed_at`, `status_updated_by`, `status_updated_at`, `user_type`, `photo_path`, `avatar_path`. The server sets them from the session and `now()`.
+- Routes match: `GET /api/chores?ids=a,b`, `POST /api/chores` with a list, `PATCH /api/chores` with `{ ids, changes }`, `PATCH /api/chores/completion` with `{ ids, isComplete }`, `DELETE /api/chores?ids=a,b`. No per-item `/:id` routes.
+- Ids travel as a JSON array (or a comma-separated `ids` query) and the Dto validates them: each a UUID, lowercased, duplicates removed, then at least 1 and at most 100. An empty list or more than 100 returns 400. The service receives a `Set`. Every query by id always applies the id filter.
+- Bulk writes are all or nothing. supabase-js has no transactions, so do each write as one statement whose filter includes the permission check (for example `.in('id', ids).eq('created_by', callerId)`), or as one Postgres function that only the server role can call. Compare the affected rows with the ids requested. Check for missing ids first (404), then permission (403). Error bodies stay generic and never list who owns what.
+- Reads by id are not all or nothing: they return the rows that exist, and ids that no longer exist are simply left out.
+- Uploads are the exception: one file per request (`POST /api/posts`, `PUT /api/me/avatar`), because of Vercel's ~4.5 MB request limit. The server picks the storage path; a request never supplies one.
+- Responses return signed links for photos, never storage paths or auth data.
+- Queries that search instead of naming ids (today's chores, overdue, my chores, the photo feed) are filter-based list endpoints, and they are paginated:
+  - `limit` is 1 to 100 (default 50); anything else returns 400.
+  - `cursor` holds only a position in a stable sort that ends in `id` (for example `(due_at, id)`). Filters always come from the validated query, never from the cursor. A cursor that doesn't decode returns 400.
+  - The response is `{ items, nextCursor }`, with `nextCursor` `null` on the last page.
+
 ### Naming
 - Interfaces: prefix `I`, in a file of the same name. Example: `IChoreService.ts` exports `IChoreService`.
 - Services: suffix `Service`. Example: `ChoreService.ts` exports `ChoreService implements IChoreService`.
