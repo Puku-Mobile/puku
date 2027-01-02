@@ -41,7 +41,7 @@ select columns_are(
   'chores',
   array[
     'id', 'pet_id', 'schedule_id', 'chore_type', 'created_by', 'assigned_to', 'due_at',
-    'completed_at', 'completed_by', 'notes', 'created_at'
+    'completed_at', 'completed_by', 'notes', 'created_at', 'scheduled_for'
   ],
   'chores has the expected columns'
 );
@@ -75,7 +75,7 @@ select fk_ok(
 select fk_ok('public', 'chores', 'completed_by', 'public', 'profiles', 'id', 'chores.completed_by references profiles');
 select col_is_null('public', 'chores', 'completed_at', 'chores.completed_at is optional');
 select col_not_null('public', 'chores', 'due_at', 'chores.due_at is required');
-select col_is_unique('public', 'chores', array['schedule_id', 'due_at'], 'chores are unique per schedule and due time');
+select col_is_unique('public', 'chores', array['schedule_id', 'scheduled_for'], 'chores are unique per schedule and scheduled time');
 
 select fk_ok('public', 'posts', 'user_id', 'public', 'profiles', 'id', 'posts.user_id references profiles');
 select fk_ok('public', 'posts', 'pet_id', 'public', 'pets', 'id', 'posts.pet_id references pets');

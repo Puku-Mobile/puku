@@ -150,27 +150,27 @@ select throws_like(
 insert into public.chore_schedules (id, pet_id, chore_type, frequency, times_of_day)
 values ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'walk', 'daily', array['07:00']::time[]);
 
-insert into public.chores (pet_id, schedule_id, chore_type, due_at)
-values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-01 07:00-08');
+insert into public.chores (pet_id, schedule_id, chore_type, due_at, scheduled_for)
+values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-01 07:00-08', '2027-01-01 07:00-08');
 
 select throws_like(
-  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at)
-     values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-01 07:00-08') $$,
-  '%chores_schedule_id_due_at_key%',
+  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at, scheduled_for)
+     values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-01 07:00-08', '2027-01-01 07:00-08') $$,
+  '%chores_schedule_id_scheduled_for_key%',
   'a schedule cannot create two chores for the same time'
 );
 insert into public.pets (id, name, pet_type)
 values ('00000000-0000-0000-0000-0000000000a2', 'Haku', 'cat');
 
 select throws_like(
-  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at)
-     values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-02 07:00-08') $$,
+  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at, scheduled_for)
+     values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000b1', 'walk', '2027-01-02 07:00-08', '2027-01-02 07:00-08') $$,
   '%chores_schedule_fkey%',
   'a scheduled chore must belong to the schedule''s pet'
 );
 select throws_like(
-  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at)
-     values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'feed', '2027-01-02 07:00-08') $$,
+  $$ insert into public.chores (pet_id, schedule_id, chore_type, due_at, scheduled_for)
+     values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'feed', '2027-01-02 07:00-08', '2027-01-02 07:00-08') $$,
   '%chores_schedule_fkey%',
   'a scheduled chore must have the schedule''s chore type'
 );

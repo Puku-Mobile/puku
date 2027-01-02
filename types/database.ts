@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "chore_schedules": {
+            "chore_schedule_generations": {
+                  Row: {
+                    "generated_for": string,"schedule_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "generated_for": string,"schedule_id": string
+                  }
+                  Update: {
+                    "generated_for"?: string,"schedule_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chore_schedule_generations_schedule_id_fkey"
+      columns: ["schedule_id"]
+isOneToOne: false
+      referencedRelation: "chore_schedules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chore_schedules": {
                   Row: {
                     "assigned_to": string | null,"chore_type": Database["public"]['Enums']["chore_type"],"created_at": string,"created_by": string | null,"day_of_month": number | null,"days_of_week": (number)[] | null,"frequency": Database["public"]['Enums']["chore_frequency"],"id": string,"is_active": boolean,"notes": string | null,"pet_id": string,"times_of_day": (string)[]
                   }
@@ -57,14 +77,14 @@ isOneToOne: false
                   ]
                 },"chores": {
                   Row: {
-                    "assigned_to": string | null,"chore_type": Database["public"]['Enums']["chore_type"],"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string | null,"due_at": string,"id": string,"notes": string | null,"pet_id": string,"schedule_id": string | null
+                    "assigned_to": string | null,"chore_type": Database["public"]['Enums']["chore_type"],"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string | null,"due_at": string,"id": string,"notes": string | null,"pet_id": string,"schedule_id": string | null,"scheduled_for": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"chore_type": Database["public"]['Enums']["chore_type"],"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_at": string,"id"?: string,"notes"?: string | null,"pet_id": string,"schedule_id"?: string | null
+                    "assigned_to"?: string | null,"chore_type": Database["public"]['Enums']["chore_type"],"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_at": string,"id"?: string,"notes"?: string | null,"pet_id": string,"schedule_id"?: string | null,"scheduled_for"?: string | null
                   }
                   Update: {
-                    "assigned_to"?: string | null,"chore_type"?: Database["public"]['Enums']["chore_type"],"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_at"?: string,"id"?: string,"notes"?: string | null,"pet_id"?: string,"schedule_id"?: string | null
+                    "assigned_to"?: string | null,"chore_type"?: Database["public"]['Enums']["chore_type"],"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"due_at"?: string,"id"?: string,"notes"?: string | null,"pet_id"?: string,"schedule_id"?: string | null,"scheduled_for"?: string | null
                   }
                   Relationships: [
                     {
@@ -165,7 +185,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "name_from_sign_up_metadata":
+            "chore_catch_up_days":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"family_date":
+{ Args: { "instant": string }; Returns: string
+                           },
+"family_time_zone":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"generate_chores_for_date":
+{ Args: { "target": string }; Returns: number
+                           },
+"generate_chores_for_recent_days":
+{ Args: { "today": string }; Returns: number
+                           },
+"generate_recent_chores":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"name_from_sign_up_metadata":
 { Args: { "field": string,"metadata": Json }; Returns: string
                            }
           }
